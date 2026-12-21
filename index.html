@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ModelExtras Siren Editor</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<div id="app">
+<header>
+  <span class="title">ModelExtras Siren Editor</span>
+  <button id="bOpen" class="primary" title="Pick your GTA San Andreas folder. The editor lists every vehicle in modloader and gta3.img and finds its ModelExtras config.">Open GTA folder…</button>
+  <button id="bReopen" class="hide"></button>
+  <button id="bFiles" title="Open a .dff (plus optional .txd and .jsonc) without picking the game folder">Open files…</button>
+  <input type="file" id="fileIn" multiple accept=".dff,.txd,.jsonc,.json" class="hide">
+  <span class="sep"></span>
+  <span>Vehicle</span>
+  <select id="srcFilter" title="Which models to list" disabled><option value="ml" selected>Modloader vehicles</option><option value="all">All vehicles (modloader + gta3.img)</option><option value="every">Everything in modloader</option></select>
+  <select id="modelSel" disabled><option>— open your GTA folder first —</option></select>
+  <span class="sep"></span>
+  <button id="bUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  <button id="bRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+  <button id="bSave" class="primary" title="Save the config (Ctrl+S)" disabled>Save</button>
+  <button id="bDownload" title="Download the .jsonc instead of writing it to the game folder" disabled>Download</button>
+  <span id="status">Open your GTA San Andreas folder to start.</span>
+</header>
+
+<div id="view">
+  <canvas id="gl"></canvas>
+  <canvas id="ov"></canvas>
+  <div id="labels"></div>
+  <div id="viewbar" class="hide">
+    <button id="bPlay" title="Play / pause (Space)">Pause</button>
+    <button id="bRestart" title="Restart the lights from the moment the siren is switched on (Home)">Restart</button>
+    <select id="speed" title="Playback speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button id="bSiren" title="Sirens on / off (H)">Lights ON</button>
+    <select id="stateQuick" title="Active state. In game: R / Shift+R, or keys 1–9"></select>
+    <button id="bNight" title="Day / night">Night</button>
+    <label class="pill"><input type="checkbox" id="cLabels" checked> IDs</label>
+    <label class="pill" title="Show which way each light's dummy faces (ModelExtras only shows a directional corona inside its cone). Selected lights also show the cone."><input type="checkbox" id="cFacing" checked> Facing</label>
+    <label class="pill" title="Fade coronas by viewing angle like ModelExtras does (directional lights only show within their cone)"><input type="checkbox" id="cCone" checked> Game cones</label>
+    <button id="bNewLight" title="Add a new light: a siren dummy plus a small lens, written into the .dff on save">+ Light</button>
+    <label class="pill" title="Drag lights in the 3D view to move them (G). Hold X, Y or Z while dragging to stay on that axis. Esc cancels a drag."><input type="checkbox" id="cMove"> Move lights</label>
+    <label class="pill" title="When you move a light, also move its twin on the other side of the car, mirrored"><input type="checkbox" id="cMirror" checked> Mirror L/R</label>
+    <label class="pill" title="Corona size multiplier (preview only)">Glow <input type="range" id="glow" min="0" max="3" step="0.1" value="1" style="width:70px;vertical-align:middle"></label>
+    <label class="pill" title="Paint colours (preview only)">Paint <input type="color" id="paint1" value="#000000"> <input type="color" id="paint2" value="#f0f0f0"></label>
+    <button id="bView" title="Reset camera">Rear view</button>
+  </div>
+  <div id="hint" class="hide">Left-drag orbit · right-drag pan · wheel zoom · click a light or ID to select (Ctrl = add) · <kbd>G</kbd> move lights (hold <kbd>X</kbd>/<kbd>Y</kbd>/<kbd>Z</kbd> to lock an axis) · <kbd>Del</kbd> remove from state, <kbd>Shift</kbd>+<kbd>Del</kbd> delete from model · <kbd>F</kbd> turn 180° · <kbd>N</kbd> new light · <kbd>Space</kbd> pause · <kbd>R</kbd>/<kbd>1</kbd>–<kbd>9</kbd> state</div>
+  <div id="empty">
+    <h2>ModelExtras Siren Editor</h2>
+    <div>Make, edit and preview emergency light patterns on any vehicle.</div>
+    <div class="note">Open your GTA San Andreas folder, then pick a vehicle. Its ModelExtras config (<code>ModelExtras\data\&lt;id or name&gt;.jsonc</code>) is loaded automatically.</div>
+  </div>
+</div>
+
+<div id="timeline">
+  <div id="tlbar">
+    <b id="tlTitle">Timeline</b>
+    <span class="note" id="tlNote"></span>
+    <span style="margin-left:auto" class="note">Window</span>
+    <select id="tlWin"><option value="1000">1 s</option><option value="2000" selected>2 s</option><option value="4000">4 s</option><option value="8000">8 s</option></select>
+    <label class="note"><input type="checkbox" id="tlAll"> show unused IDs</label>
+  </div>
+  <div id="tlwrap"><canvas id="tl"></canvas></div>
+</div>
+
+<aside>
+  <div class="tabs"><button data-tab="pLights" class="on">Lights</button><button data-tab="pColors">Colours</button><button data-tab="pFile">File / JSON</button></div>
+  <div id="pLights" class="tabpage on">
+    <h3>State (mode)</h3>
+    <select id="stateList" size="5"></select>
+    <div class="row">
+      <button id="sNew" class="small">New</button><button id="sDup" class="small">Duplicate</button><button id="sRen" class="small">Rename</button><button id="sDel" class="small">Delete</button>
+    </div>
+    <div class="note">ModelExtras sorts states by name, so keep the “1.”, “2.” prefixes. In game <kbd>R</kbd> cycles them; key <kbd>1</kbd> picks the first.</div>
+    <div class="row"><label>Sound</label><input id="stSound" type="text" placeholder="e.g. audio/siren1.wav" style="flex:1"></div>
+    <div class="row"><label>Paintjob</label><input id="stPaint" type="number" placeholder="any" min="0"></div>
+    <h3 id="selTitle">Light</h3>
+    <div id="selBox"><div class="note">Select a light in the 3D view or the timeline.</div></div>
+  </div>
+  <div id="pColors" class="tabpage">
+    <h3>Colour references</h3>
+    <div class="note">Named colours (<code>sirens.references.colors</code>). Alpha is the corona strength.</div>
+    <div id="colList"></div>
+    <div class="row"><button id="colAdd" class="small">Add colour</button></div>
+  </div>
+  <div id="pFile" class="tabpage">
+    <h3>Config file</h3>
+    <div id="fileInfo" class="note">—</div>
+    <h3>Metadata</h3>
+    <div class="row"><label>Author</label><input id="mAuthor" type="text" style="flex:1"></div>
+    <div class="row"><label>Description</label><input id="mDesc" type="text" style="flex:1"></div>
+    <div class="row"><label>Min. version</label><input id="mMinver" type="number" style="width:90px"><span class="note">20000 = v2.0, 30100 = v3.1</span></div>
+    <div class="row"><label>ImVehFt</label><label class="note"><input type="checkbox" id="mImv"> older ImVehFt lights: <code>light_em1…16</code> dummies, materials red 240–255 (green 0, blue 0)</label></div>
+    <h3>Model</h3>
+    <div id="modelInfo" class="note">—</div>
+    <h3>Raw JSON</h3>
+    <textarea id="rawJson" rows="18" spellcheck="false"></textarea>
+    <div class="row"><button id="rawApply" class="small">Apply JSON</button><button id="rawReload" class="small">Refresh</button><span id="rawErr" class="bad note"></span></div>
+    <div class="note">Comments in the original file are not kept when saving. The first save also writes a <code>.bak</code> copy of the original next to it.</div>
+  </div>
+</aside>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/formats.js"></script>
+<script src="js/math.js"></script>
+<script src="js/pattern.js"></script>
+<script src="js/state.js"></script>
+<script src="js/render.js"></script>
+<script src="js/lights.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/view.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
