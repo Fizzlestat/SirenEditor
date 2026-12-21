@@ -1,20 +1,20 @@
 # ModelExtras Siren Editor
 
-A web app for editing [ModelExtras](https://github.com/user-grinch/ModelExtras) siren light patterns for GTA San Andreas vehicles, with a live 3D preview of the car and its lights. Plain HTML, CSS and JavaScript, with no dependencies or build step.
+A web app for editing [ModelExtras](https://github.com/user-grinch/ModelExtras) light patterns for emergency vehicles. Work with any modded vehicle and light setup. No extra dependencies needed.
 
 ## Use
 
-Open `index.html` in **Microsoft Edge or Google Chrome** (or another Chromium browser). It runs straight from the file; no install or server needed.
+Open `index.html` in **Microsoft Edge or Google Chrome** (or another Chromium browser).
 
-- **Open GTA folder…** lists every vehicle in `modloader` and `gta3.img`, finds its ModelExtras config (`ModelExtras\data\<id>.jsonc`) and saves straight back to it.
+- **Open GTA folder…** lists every vehicle in `modloader` and `gta3.img` and finds its ModelExtras config (`ModelExtras\data\<id>.jsonc`).
 - **Open files…** loads a `.dff`, `.txd` and `.jsonc` by hand. Use **Download** to save the config.
 
-Firefox and Safari can't open or write folders, so they only work through **Open files…** and **Download**.
+Firefox and Safari are incompatible with this.
 
 ## Features
 
 - States (modes) with timeline editing of each light's pattern
-- Move, add and delete lights; facing arrows and Turn 180°
+- Move, add and delete lights, as well as change their facing direction
 - Shared colour references and per-light colours
 - Night view, glow, game-style light cones, and paint colour preview
 - Undo/redo
@@ -38,3 +38,4 @@ The scripts are plain (non-module) scripts so the page also works from `file://`
 | `js/ui.js` | Timeline, editing operations, side panel tabs |
 | `js/game.js` | GTA folder access, saving, open buttons |
 | `js/main.js` | View bar wiring, test API, render loop start |
+
